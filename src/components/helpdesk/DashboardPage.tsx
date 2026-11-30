@@ -37,11 +37,6 @@ export default function DashboardPage() {
   const [busy, setBusy] = useState(false);
   const [selectedTicket, setSelectedTicket] = useState<TicketItem | null>(null);
   const [mobileNav, setMobileNav] = useState(false);
-  const [newTitle, setNewTitle] = useState("");
-  const [newDesc, setNewDesc] = useState("");
-  const [newCategory, setNewCategory] = useState("General");
-  const [newPriority, setNewPriority] = useState("Medium");
-  const [newFiles, setNewFiles] = useState<FileList | null>(null);
   const [metrics, setMetrics] = useState<any>(null);
   const [reply, setReply] = useState("");
   const [replyFiles, setReplyFiles] = useState<FileList | null>(null);
@@ -77,7 +72,6 @@ export default function DashboardPage() {
       //   data.some((t) => t._id === current) ? current : data[0]?._id || "",
       // );
     } catch (e) {
-      // setError(e instanceof Error ? e.message : "Could not load tickets from the API.");
       toast.error(e instanceof Error ? e.message : "Could not load tickets from the API.");
     } finally {
       setLoading(false);
@@ -105,7 +99,6 @@ export default function DashboardPage() {
       setReplyFiles(null);
       toast.success("Message sent.");
     } catch (e) {
-      // setError(e instanceof Error ? e.message : "Reply could not be sent.");
       toast.error(e instanceof Error ? e.message : "Reply could not be sent.");
     } finally {
       setBusy(false);
@@ -147,7 +140,6 @@ export default function DashboardPage() {
       // setSelectedTicket(t);
       await loadTickets();
     } catch (e) {
-      // setError(e instanceof Error ? e.message : "Could not claim ticket.");
       toast.error(e instanceof Error ? e.message : "Could not claim ticket.");
     } finally {
       setBusy(false);
@@ -167,7 +159,6 @@ export default function DashboardPage() {
       setSelectedTicket(t);
       setTickets((old) => old.map((x) => (x._id === t._id ? { ...x, ...t } : x)));
     } catch (e) {
-      // setError(e instanceof Error ? e.message : "Could not update ticket status.");
       toast.error(e instanceof Error ? e.message : "Could not update ticket status.");
     } finally {
       setBusy(false);
@@ -193,7 +184,6 @@ export default function DashboardPage() {
       setShowCloseModal(false);
       await loadTickets();
     } catch (e) {
-      // setError(e instanceof Error ? e.message : "Could not close ticket.");
       toast.error(e instanceof Error ? e.message : "Could not close ticket.");
     } finally {
       setSelectedId("");

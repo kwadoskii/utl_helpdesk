@@ -1294,6 +1294,7 @@ textarea {
   flex-direction: row !important;
   align-items: center;
   flex-wrap: wrap;
+  margin-top: 6px !important;
 }
 .file-label input {
   width: 100%;
