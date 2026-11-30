@@ -3,25 +3,15 @@
 import { apiRequest } from "@/api";
 import { formatDate, relativeDate } from "@/lib/relativeDate";
 import { MessageAttachment, TicketItem } from "@/lib/types";
-import { AccountInfo } from "@azure/msal-browser";
+import { AccountInfo, PublicClientApplication } from "@azure/msal-browser";
 import { useMsal } from "@azure/msal-react";
 import { ExternalLink, File, FileDown, FileImage, FileText, Paperclip, Send } from "lucide-react";
 import { notFound } from "next/navigation";
 import { ChangeEvent, SyntheticEvent, useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
+import AttachmentPreview from "@/components/tickets/AttachmentPreview";
 
-const API_ORIGIN = (process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000/api").replace(
-  /\/api\/?$/,
-  "",
-);
-
-function getAttachmentUrl(storageName: string) {
-  if (storageName?.startsWith("http://") || storageName?.startsWith("https://")) {
-    return storageName;
-  }
-
-  return `${API_ORIGIN}${storageName?.startsWith("/") ? storageName : `/uploads/${storageName}`}`;
-}
+const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000/api";
 
 function formatFileSize(size: number) {
   if (!size) return "";
@@ -91,6 +81,43 @@ export default function TicketPage({ id }: { id: string }) {
     } finally {
       setClose(false);
     }
+  }
+
+  async function getAttachmentUrl(ticketId: string, storageName: string) {
+    // if (ticketId?.startsWith("http://") || ticketId?.startsWith("https://")) {
+    //   return ticketId;
+    // }
+    let objectUrl = "";
+
+    try {
+      const token = await instance.acquireTokenSilent({
+        account,
+        scopes: [process.env.NEXT_PUBLIC_ENTRA_API_SCOPE || "User.Read"],
+      });
+
+      const response = await fetch(
+        `${API_URL}/tickets/${ticketId}/attachments/${encodeURIComponent(storageName)}`,
+        {
+          headers: {
+            Authorization: `Bearer ${token.accessToken}`,
+          },
+          cache: "no-store",
+        },
+      );
+
+      if (!response.ok) {
+        throw new Error(`Could not load attachment (${response.status}).`);
+      }
+
+      const blob = await response.blob();
+      objectUrl = URL.createObjectURL(blob);
+      // setFileUrl(objectUrl);
+    } catch (err) {
+      // setError(err instanceof Error ? err.message : "Could not load attachment.");
+    }
+
+    console.log(objectUrl);
+    return objectUrl;
   }
 
   const loadTicket = useCallback(async () => {
@@ -197,12 +224,32 @@ export default function TicketPage({ id }: { id: string }) {
                       {m.createdAt ? relativeDate(m.createdAt) : "—"}
                     </p>
                   </div>
-                  <div className="panel-head flex flex-col !p-4 !pt-1 !self !items-start">
-                    {m.body && (
-                      <p className="!text-sm !text-[--text] whitespace-pre-wrap">{m.body}</p>
-                    )}
 
-                    <MessageAttachments attachments={m.attachments || []} />
+                  <div className="panel-head flex flex-col !p-4 !pt-1 !self !items-start">
+                    <div className="w-full">
+                      {m.body && (
+                        <p className="!text-sm !text-[--text] whitespace-pre-wrap">{m.body}</p>
+                      )}
+
+                      {m.attachments && m.attachments.length > 0 && (
+                        <div className="space-y-3">
+                          <p className="text-xs font-medium text-gray-500">
+                            Attachments ({m.attachments.length})
+                          </p>
+                          <div className="w-full flex flex-col gap-2">
+                            {m.attachments.map((attachment) => (
+                              <AttachmentPreview
+                                key={attachment._id}
+                                ticketId={id}
+                                attachment={attachment}
+                                instance={instance}
+                                account={account}
+                              />
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                    </div>
                   </div>
                 </div>
               ))}
@@ -230,10 +277,17 @@ export default function TicketPage({ id }: { id: string }) {
                 <p className="text-gray-500 font-light">Created</p>
                 <p>{ticket?.createdAt ? formatDate(ticket.createdAt) : "—"}</p>
               </div>
-              <div className="flex flex-col">
-                <p className="text-gray-500 font-light">Last Updated</p>
-                <p>{ticket?.createdAt ? formatDate(ticket.updatedAt) : "—"}</p>
-              </div>
+              {ticket?.status === "Closed" ? (
+                <div className="flex flex-col">
+                  <p className="text-gray-500 font-light">Closed on</p>
+                  <p>{ticket?.closedAt ? formatDate(ticket?.closedAt) : "—"}</p>
+                </div>
+              ) : (
+                <div className="flex flex-col">
+                  <p className="text-gray-500 font-light">Last Updated</p>
+                  <p>{ticket?.createdAt ? formatDate(ticket.updatedAt) : "—"}</p>
+                </div>
+              )}
             </div>
           </div>
 
@@ -264,8 +318,9 @@ export default function TicketPage({ id }: { id: string }) {
               <div>
                 <h2 id="close-ticket-title">Close Ticket?</h2>
                 <p className="!text-sm text-black">
-                  Are you sure you want to close this ticket? You will no longer be able to reply
-                  once it is closed.
+                  Are you sure you want to close this ticket?
+                  <br />
+                  You will no longer be able to reply once it is closed.
                 </p>
               </div>
             </div>
@@ -286,7 +341,7 @@ export default function TicketPage({ id }: { id: string }) {
                 onClick={closeTicket}
                 disabled={close}
                 style={{
-                  background: "#dc2626",
+                  background: "#5b50d6",
                   boxShadow: "none",
                 }}
               >
@@ -300,117 +355,123 @@ export default function TicketPage({ id }: { id: string }) {
   );
 }
 
-function MessageAttachments({ attachments }: { attachments: MessageAttachment[] }) {
-  if (!attachments?.length) return null;
+// function MessageAttachments({
+//   attachments,
+//   ticketId,
+// }: {
+//   attachments: MessageAttachment[];
+//   ticketId: string;
+// }) {
+//   if (!attachments?.length) return null;
 
-  return (
-    <div className="space-y-3">
-      <p className="text-xs font-medium text-gray-500">Attachments ({attachments.length})</p>
+//   return (
+//     <div className="space-y-3">
+//       <p className="text-xs font-medium text-gray-500">Attachments ({attachments.length})</p>
 
-      {attachments.map((file, index) => {
-        const fileUrl = getAttachmentUrl(file.storageName);
+//       {attachments.map((attachment, index) => {
+//         const fileUrl = getAttachmentUrl(ticketId, attachment.storageName);
 
-        const mime = file.mimeType?.toLowerCase() || "";
-        const name = file.originalName || `Attachment ${index + 1}`;
+//         const mime = attachment.mimeType?.toLowerCase() || "";
+//         const name = attachment.originalName || `Attachment ${index + 1}`;
 
-        const isImage = mime.startsWith("image/") || /\.(jpg|jpeg|png|gif|webp|bmp)$/i.test(name);
+//         const isImage = mime.startsWith("image/") || /\.(jpg|jpeg|png|gif|webp|bmp)$/i.test(name);
 
-        const isPdf = mime === "application/pdf" || /\.pdf$/i.test(name);
+//         const isPdf = mime === "application/pdf" || /\.pdf$/i.test(name);
 
-        const isText = mime.startsWith("text/") || /\.txt$/i.test(name);
+//         const isText = mime.startsWith("text/") || /\.txt$/i.test(name);
 
-        const isWord =
-          /\.(doc|docx)$/i.test(name) ||
-          mime.includes("wordprocessingml") ||
-          mime.includes("msword");
+//         const isWord =
+//           /\.(doc|docx)$/i.test(name) ||
+//           mime.includes("wordprocessingml") ||
+//           mime.includes("msword");
 
-        // Image attachment
-        if (isImage) {
-          return (
-            <div key={file._id || index} className="space-y-2">
-              <a href={fileUrl} target="_blank" rel="noopener noreferrer">
-                <img
-                  src={fileUrl}
-                  alt={name}
-                  className="max-w-full max-h-[320px] rounded-lg border dark:border-[--border] object-contain cursor-pointer"
-                />
-              </a>
+//         // Image attachment
+//         if (isImage) {
+//           return (
+//             <div key={attachment._id || index} className="space-y-2">
+//               <a href={fileUrl} target="_blank" rel="noopener noreferrer">
+//                 <img
+//                   src={fileUrl}
+//                   alt={name}
+//                   className="max-w-full max-h-[320px] rounded-lg border dark:border-[--border] object-contain cursor-pointer"
+//                 />
+//               </a>
 
-              <p className="text-xs text-gray-500">{name}</p>
-            </div>
-          );
-        }
+//               <p className="text-xs text-gray-500">{name}</p>
+//             </div>
+//           );
+//         }
 
-        // PDF attachment
-        if (isPdf) {
-          return (
-            <div
-              key={file._id || index}
-              className="rounded-lg border dark:border-[--border] overflow-hidden"
-            >
-              <div className="flex items-center justify-between gap-3 p-3 bg-gray-50 dark:bg-[#151a2b]">
-                <div className="flex items-center gap-2 min-w-0">
-                  <FileText size={20} className="text-red-500 shrink-0" />
+//         // PDF attachment
+//         if (isPdf) {
+//           return (
+//             <div
+//               key={attachment._id || index}
+//               className="rounded-lg border dark:border-[--border] overflow-hidden"
+//             >
+//               <div className="flex items-center justify-between gap-3 p-3 bg-gray-50 dark:bg-[#151a2b]">
+//                 <div className="flex items-center gap-2 min-w-0">
+//                   <FileText size={20} className="text-red-500 shrink-0" />
 
-                  <div className="min-w-0">
-                    <p className="text-sm font-medium truncate">{name}</p>
-                    <p className="text-xs text-gray-500">
-                      PDF {file.size ? `· ${formatFileSize(file.size)}` : ""}
-                    </p>
-                  </div>
-                </div>
+//                   <div className="min-w-0">
+//                     <p className="text-sm font-medium truncate">{name}</p>
+//                     <p className="text-xs text-gray-500">
+//                       PDF {attachment.size ? `· ${formatFileSize(attachment.size)}` : ""}
+//                     </p>
+//                   </div>
+//                 </div>
 
-                <a
-                  href={fileUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-sm text-indigo-500 flex items-center gap-1 shrink-0"
-                >
-                  Open <ExternalLink size={14} />
-                </a>
-              </div>
-              {/* <iframe src={fileUrl} title={name} className="w-full h-[400px] bg-white" /> */}
-              {/* <object type="application/pdf" data={fileUrl} width="600" height="400">
-                <p>
-                  Your browser does not support PDFs. <a href={fileUrl}>Download the PDF</a>.
-                </p>
-              </object> */}
-            </div>
-          );
-        }
+//                 <a
+//                   href={fileUrl}
+//                   target="_blank"
+//                   rel="noopener noreferrer"
+//                   className="text-sm text-indigo-500 flex items-center gap-1 shrink-0"
+//                 >
+//                   Open <ExternalLink size={14} />
+//                 </a>
+//               </div>
+//               {/* <iframe src={fileUrl} title={name} className="w-full h-[400px] bg-white" /> */}
+//               {/* <object type="application/pdf" data={fileUrl} width="600" height="400">
+//                 <p>
+//                   Your browser does not support PDFs. <a href={fileUrl}>Download the PDF</a>.
+//                 </p>
+//               </object> */}
+//             </div>
+//           );
+//         }
 
-        // Word and text attachments
-        return (
-          <a
-            key={file._id || index}
-            href={fileUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            download={!isText}
-            className="flex items-center justify-between gap-3 p-3 rounded-lg border dark:border-[--border] hover:bg-gray-50 dark:hover:bg-[#151a2b] transition"
-          >
-            <div className="flex items-center gap-3 min-w-0">
-              {isWord ? (
-                <FileText size={22} className="text-blue-500 shrink-0" />
-              ) : isText ? (
-                <File size={22} className="text-gray-500 shrink-0" />
-              ) : (
-                <FileImage size={22} className="text-indigo-500 shrink-0" />
-              )}
+//         // Word and text attachments
+//         return (
+//           <a
+//             key={attachment._id || index}
+//             href={fileUrl}
+//             target="_blank"
+//             rel="noopener noreferrer"
+//             download={!isText}
+//             className="flex items-center justify-between gap-3 p-3 rounded-lg border dark:border-[--border] hover:bg-gray-50 dark:hover:bg-[#151a2b] transition"
+//           >
+//             <div className="flex items-center gap-3 min-w-0">
+//               {isWord ? (
+//                 <FileText size={22} className="text-blue-500 shrink-0" />
+//               ) : isText ? (
+//                 <File size={22} className="text-gray-500 shrink-0" />
+//               ) : (
+//                 <FileImage size={22} className="text-indigo-500 shrink-0" />
+//               )}
 
-              <div className="min-w-0">
-                <p className="text-sm font-medium truncate">{name}</p>
-                <p className="text-xs text-gray-500">
-                  {isWord ? "Word document" : isText ? "Text file" : "Attachment"}
-                  {file.size ? ` · ${formatFileSize(file.size)}` : ""}
-                </p>
-              </div>
-            </div>
+//               <div className="min-w-0">
+//                 <p className="text-sm font-medium truncate">{name}</p>
+//                 <p className="text-xs text-gray-500">
+//                   {isWord ? "Word document" : isText ? "Text file" : "Attachment"}
+//                   {attachment.size ? ` · ${formatFileSize(attachment.size)}` : ""}
+//                 </p>
+//               </div>
+//             </div>
 
-            <FileDown size={18} className="text-gray-500 shrink-0" />
-          </a>
-        );
-      })}
-    </div>
-  );
-}
+//             <FileDown size={18} className="text-gray-500 shrink-0" />
+//           </a>
+//         );
+//       })}
+//     </div>
+//   );
+// }

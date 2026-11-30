@@ -13,6 +13,7 @@ export type TicketItem = {
   assigneeName?: string;
   messages?: Message[];
   createdAt?: string;
+  closedAt?: string;
   resolvedAt?: string;
 };
 
@@ -72,4 +73,7 @@ export interface MessageAttachment {
   storageName: string;
   mimeType: string;
   size: number;
+  driveItemId?: string;
+  driveId?: string;
+  webUrl?: string;
 }

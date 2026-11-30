@@ -64,6 +64,7 @@ export default function MyTicketsPage() {
       ticket.requesterName?.toLowerCase().includes(search) ||
       ticket.subject?.toLowerCase().includes(search) ||
       ticket.status?.toLowerCase().includes(search) ||
+      ticket.ticketNumber?.toLowerCase().includes(search) ||
       ticket.messages?.some((message) => message.body?.toLowerCase().includes(search))
     );
   });
