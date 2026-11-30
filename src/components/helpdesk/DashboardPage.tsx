@@ -21,6 +21,7 @@ import StatusPill from "../StatusPill";
 import TicketTable from "../TicketTable";
 import { toast } from "sonner";
 import Link from "next/link";
+import NewTicketModal from "../NewTicketModal";
 
 export default function DashboardPage() {
   const [showNew, setShowNew] = useState(false);
@@ -53,36 +54,6 @@ export default function DashboardPage() {
     setMobileNav(false);
     router.push(path);
   };
-
-  async function createTicket(e: SyntheticEvent) {
-    e.preventDefault();
-    if (!account || !newTitle.trim() || !newDesc.trim()) return;
-    setBusy(true);
-    try {
-      const form = new FormData();
-      form.append("subject", newTitle.trim());
-      form.append("description", newDesc.trim());
-      form.append("category", newCategory);
-      form.append("priority", newPriority);
-      Array.from(newFiles || []).forEach((file) => form.append("attachments", file));
-      const created = await apiRequest<TicketItem>(instance, account, "/tickets", {
-        method: "POST",
-        body: form,
-      });
-      setShowNew(false);
-      setNewTitle("");
-      setNewDesc("");
-      setNewFiles(null);
-      await loadTickets();
-      setSelectedId(created._id);
-      // navigate("/all-tickets");
-    } catch (e) {
-      // setError(e instanceof Error ? e.message : "Ticket could not be created.");
-      toast.error(e instanceof Error ? e.message : "Ticket could not be created.");
-    } finally {
-      setBusy(false);
-    }
-  }
 
   const isSupport = Boolean(
     account?.idTokenClaims &&
@@ -405,7 +376,7 @@ export default function DashboardPage() {
                     onClick={closeTicket}
                     disabled={close}
                     style={{
-                      background: "#dc2626",
+                      background: "#5b50d6",
                       boxShadow: "none",
                     }}
                   >
@@ -418,95 +389,7 @@ export default function DashboardPage() {
         </div>
       </div>
 
-      {showNew && (
-        <div className="modal-backdrop" onClick={() => setShowNew(false)}>
-          <form className="modal" onSubmit={createTicket} onClick={(e) => e.stopPropagation()}>
-            <div className="modal-head">
-              <div>
-                <h2>Create a support ticket</h2>
-                <p>Tell the MIS team what you need help with.</p>
-              </div>
-              <button type="button" className="icon-btn" onClick={() => setShowNew(false)}>
-                <X size={18} />
-              </button>
-            </div>
-            <label>
-              Subject
-              <input
-                required
-                maxLength={180}
-                value={newTitle}
-                onChange={(e) => setNewTitle(e.target.value)}
-                placeholder="e.g. Unable to access Outlook"
-              />
-            </label>
-            <label>
-              Description
-              <textarea
-                required
-                value={newDesc}
-                onChange={(e) => setNewDesc(e.target.value)}
-                placeholder="Describe the issue and what you have tried..."
-                rows={5}
-              />
-            </label>
-            <div className="form-two">
-              <label>
-                Category
-                <select value={newCategory} onChange={(e) => setNewCategory(e.target.value)}>
-                  {[
-                    "General",
-                    "Printer",
-                    "Network",
-                    "Email",
-                    "Access",
-                    "Hardware",
-                    "Software",
-                    "Security",
-                    "Other",
-                  ].map((x) => (
-                    <option key={x}>{x}</option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                Priority
-                <select value={newPriority} onChange={(e) => setNewPriority(e.target.value)}>
-                  {["Low", "Medium", "High", "Urgent"].map((x) => (
-                    <option key={x}>{x}</option>
-                  ))}
-                </select>
-              </label>
-            </div>
-            <label className="file-label">
-              <Paperclip size={15} /> Attach images, PDF, DOC/DOCX or TXT
-              <input
-                type="file"
-                multiple
-                accept="image/*,.pdf,.doc,.docx,.txt"
-                onChange={(e: ChangeEvent<HTMLInputElement>) => setNewFiles(e.target.files)}
-              />
-            </label>
-            <div className="modal-actions">
-              <button type="button" className="secondary-btn" onClick={() => setShowNew(false)}>
-                Cancel
-              </button>
-              <button
-                className="primary-btn"
-                disabled={busy || !newTitle.trim() || !newDesc.trim()}
-              >
-                {busy ? (
-                  "Submitting…"
-                ) : (
-                  <>
-                    <Plus size={16} /> Submit ticket
-                  </>
-                )}
-              </button>
-            </div>
-          </form>
-        </div>
-      )}
+      {showNew && <NewTicketModal setShowNew={setShowNew} />}
     </>
   );
 }
