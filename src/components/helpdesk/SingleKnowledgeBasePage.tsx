@@ -3,8 +3,8 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-// import ReactMarkdown from "react-markdown";
-// import remarkGfm from "remark-gfm";
+import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
 import {
   ArrowLeft,
   BookOpen,
@@ -135,9 +135,7 @@ export default function SingleKnowledgeBasePage() {
 
           {/* Article content */}
           <article className="kb-article-content">
-            {/* <ReactMarkdown remarkPlugins={[remarkGfm]}> */}
-            {article.body || ""}
-            {/* </ReactMarkdown> */}
+            <ReactMarkdown remarkPlugins={[remarkGfm]}>{article.body || ""}</ReactMarkdown>
           </article>
 
           {/* Article tags */}

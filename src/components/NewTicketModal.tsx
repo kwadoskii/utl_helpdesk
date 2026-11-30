@@ -19,7 +19,7 @@ export default function NewTicketModal({ setShowNew }: { setShowNew: (show: bool
   const [newCategory, setNewCategory] = useState("General");
   const [newPriority, setNewPriority] = useState("");
   const [newFiles, setNewFiles] = useState<FileList | null>(null);
-  const [config, setConfig] = useState({});
+  const [config, setConfig] = useState<{ maxFileSizeMB?: number }>({});
 
   const router = useRouter();
 
