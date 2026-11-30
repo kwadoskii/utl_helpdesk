@@ -571,11 +571,9 @@ function TicketConversation({
                         onChange={(e) => onStatus(e.target.value)}
                         disabled={busy}
                       >
-                        {["Open", "In progress", "Pending", "Resolved", "Closed"].map(
-                          (s: string) => (
-                            <option key={s}>{s}</option>
-                          ),
-                        )}
+                        {["Open", "In progress", "Pending", "Closed"].map((s: string) => (
+                          <option key={s}>{s}</option>
+                        ))}
                       </select>
                     </label>
                   </>
