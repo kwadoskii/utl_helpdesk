@@ -106,7 +106,7 @@ export default function AttachmentPreview({ ticketId, attachment, instance, acco
 
   if (isPdf) {
     return (
-      <div className="rounded-lg border dark:border-[--border] overflow-hidden">
+      <div className="rounded-lg border dark:border-[--border] overflow-hidden w-[90%]">
         <div className="flex items-center justify-between gap-3 p-3 bg-gray-50 dark:bg-[#151a2b]">
           <div className="flex items-center gap-2 min-w-0">
             <FileText size={20} className="text-red-500 shrink-0" />

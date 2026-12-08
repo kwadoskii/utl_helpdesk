@@ -22,6 +22,7 @@ import TicketTable from "../TicketTable";
 import { toast } from "sonner";
 import Link from "next/link";
 import NewTicketModal from "../NewTicketModal";
+import AttachmentPreview from "../tickets/AttachmentPreview";
 
 export default function DashboardPage() {
   const [showNew, setShowNew] = useState(false);
@@ -312,6 +313,7 @@ export default function DashboardPage() {
               setFiles={setReplyFiles}
               onReply={sendReply}
               // onClaim={claimTicket}
+              instance={instance}
               onStatus={changeStatus}
               onClose={() => setShowCloseModal(true)}
               busy={busy}
@@ -423,6 +425,7 @@ function TicketConversation({
   setFiles,
   onReply,
   // onClaim,
+  instance,
   onStatus,
   onClose,
   busy,
@@ -485,7 +488,7 @@ function TicketConversation({
                     .slice(0, 2)
                     .join("")}
                 </div>
-                <div className="message-body">
+                <div className="message-body items-end">
                   <div
                     className={`message-by ${m.authorId === account?.localAccountId ? "sent" : ""}`}
                   >
@@ -494,24 +497,33 @@ function TicketConversation({
                   </div>
                   <p className="">{m.body}</p>
                   {m.attachments?.map((a, i) => (
-                    <a
-                      href={
-                        (process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000") +
-                        "/uploads/" +
-                        a.storageName
-                      }
-                      target="_blank"
-                      rel="noreferrer"
-                      className="contents"
-                      key={i}
-                    >
-                      <div
-                        className={`attachment-chip ${m.authorId === account?.localAccountId ? "self-end" : "self-start"} `}
+                    <>
+                      {/* <a
+                        href={
+                          (process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000") +
+                          "/uploads/" +
+                          a.storageName
+                        }
+                        target="_blank"
+                        rel="noreferrer"
+                        className="contents"
+                        key={i}
                       >
-                        <Paperclip size={13} />
-                        {a.originalName}
-                      </div>
-                    </a>
+                        <div
+                          className={`attachment-chip ${m.authorId === account?.localAccountId ? "self-end" : "self-start"} `}
+                        >
+                          <Paperclip size={13} />
+                          {a.originalName}
+                        </div>
+                      </a> */}
+                      <AttachmentPreview
+                        key={i}
+                        account={account}
+                        attachment={a}
+                        instance={instance}
+                        ticketId={ticket._id}
+                      />
+                    </>
                   ))}
                 </div>
               </div>
