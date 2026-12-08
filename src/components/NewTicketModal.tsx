@@ -136,7 +136,7 @@ export default function NewTicketModal({ setShowNew }: { setShowNew: (show: bool
             onChange={(e: ChangeEvent<HTMLInputElement>) => setNewFiles(e.target.files)}
           />
         </label>
-        <div className="modal-actions">
+        <div className="modal-actions !flex !justify-between">
           <button type="button" className="secondary-btn" onClick={() => setShowNew(false)}>
             Cancel
           </button>

@@ -127,24 +127,24 @@ export default function DashboardPage() {
     [tickets, filter, query],
   );
 
-  async function claimTicket() {
-    if (!account || !selectedTicket) return;
-    setBusy(true);
-    try {
-      const t = await apiRequest<TicketItem>(
-        instance,
-        account,
-        `/tickets/${selectedTicket._id}/claim`,
-        { method: "PATCH", body: JSON.stringify({}) },
-      );
-      // setSelectedTicket(t);
-      await loadTickets();
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Could not claim ticket.");
-    } finally {
-      setBusy(false);
-    }
-  }
+  // async function claimTicket() {
+  //   if (!account || !selectedTicket) return;
+  //   setBusy(true);
+  //   try {
+  //     const t = await apiRequest<TicketItem>(
+  //       instance,
+  //       account,
+  //       `/tickets/${selectedTicket._id}/claim`,
+  //       { method: "PATCH", body: JSON.stringify({}) },
+  //     );
+  //     // setSelectedTicket(t);
+  //     await loadTickets();
+  //   } catch (e) {
+  //     toast.error(e instanceof Error ? e.message : "Could not claim ticket.");
+  //   } finally {
+  //     setBusy(false);
+  //   }
+  // }
 
   async function changeStatus(status: string) {
     if (!account || !selectedTicket) return;
@@ -229,7 +229,7 @@ export default function DashboardPage() {
             <p>Here’s what’s happening across your MIS support desk.</p>
           </div>
 
-          <NewButton setShowNew={() => setShowNew(true)} />
+          {/* <NewButton setShowNew={() => setShowNew(true)} /> */}
         </div>
         <div className="metric-grid">
           <Metric
@@ -311,7 +311,7 @@ export default function DashboardPage() {
               files={replyFiles}
               setFiles={setReplyFiles}
               onReply={sendReply}
-              onClaim={claimTicket}
+              // onClaim={claimTicket}
               onStatus={changeStatus}
               onClose={() => setShowCloseModal(true)}
               busy={busy}
@@ -379,7 +379,7 @@ export default function DashboardPage() {
         </div>
       </div>
 
-      {showNew && <NewTicketModal setShowNew={setShowNew} />}
+      {/* {showNew && <NewTicketModal setShowNew={setShowNew} />} */}
     </>
   );
 }
@@ -422,7 +422,7 @@ function TicketConversation({
   files,
   setFiles,
   onReply,
-  onClaim,
+  // onClaim,
   onStatus,
   onClose,
   busy,
@@ -558,12 +558,12 @@ function TicketConversation({
               ticket.requesterId ===
                 ((account?.idTokenClaims as any)?.oid || (account?.idTokenClaims as any)?.sub))) &&
             ticket.status !== "Closed" && (
-              <div className="conversation-actions">
+              <div className="conversation-actions justify-between">
                 {isSupport && (
                   <>
-                    <button className="secondary-btn" disabled={busy} onClick={onClaim}>
+                    {/* <button className="secondary-btn" disabled={busy} onClick={onClaim}>
                       Claim ticket
-                    </button>
+                    </button> */}
                     <label>
                       Status{" "}
                       <select

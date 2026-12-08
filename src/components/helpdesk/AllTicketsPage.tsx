@@ -75,7 +75,7 @@ export default function AllTicketsPage() {
             <p>Tickets you submitted or are responsible for.</p>
           </div>
 
-          <NewButton setShowNew={() => setShowNew(true)} />
+          {/* <NewButton setShowNew={() => setShowNew(true)} /> */}
         </div>
 
         <div className="search-global my-3 mt-0">
