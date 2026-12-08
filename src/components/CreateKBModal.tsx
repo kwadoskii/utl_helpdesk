@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, SyntheticEvent } from "react";
+import { useState, SyntheticEvent, useEffect } from "react";
 import { X, Plus, Trash2 } from "lucide-react";
 import { apiRequest } from "@/api";
 import { AccountInfo } from "@azure/msal-browser";
@@ -11,9 +11,17 @@ interface CreateKBModalProps {
   open: boolean;
   onClose: () => void;
   onCreated: () => void;
+  isEdit: boolean;
+  slug?: string;
 }
 
-export default function CreateKBModal({ open, onClose, onCreated }: CreateKBModalProps) {
+export default function CreateKBModal({
+  open,
+  onClose,
+  onCreated,
+  isEdit,
+  slug,
+}: CreateKBModalProps) {
   const { instance: msalInstance, accounts } = useMsal();
   const instance = msalInstance as import("@azure/msal-browser").PublicClientApplication;
 
@@ -25,6 +33,7 @@ export default function CreateKBModal({ open, onClose, onCreated }: CreateKBModa
   const [body, setBody] = useState("");
   const [tags, setTags] = useState<string[]>([]);
   const [tagInput, setTagInput] = useState("");
+  const [id, setId] = useState("");
 
   const [saving, setSaving] = useState(false);
   // const [error, setError] = useState("");
@@ -49,7 +58,6 @@ export default function CreateKBModal({ open, onClose, onCreated }: CreateKBModa
     e.preventDefault();
 
     if (!account) {
-      // setError("Your Microsoft account could not be identified.");
       toast.error("Your Microsoft account could not be identified.");
       return;
     }
@@ -86,21 +94,81 @@ export default function CreateKBModal({ open, onClose, onCreated }: CreateKBModa
       toast.success("Knowledge base article created successfully.");
       onCreated();
       onClose();
-    } catch (err) {
-      // setError(err instanceof Error ? err.message : "Could not create knowledge base article.");
-      toast.error(err instanceof Error ? err.message : "Could not create knowledge base article.");
+    } catch (error) {
+      toast.error(
+        error instanceof Error ? error.message : "Could not create knowledge base article.",
+      );
     } finally {
       setSaving(false);
     }
   };
 
+  const editKnowledgeBase = async (e: SyntheticEvent) => {
+    e.preventDefault();
+    if (!account) return toast.error("Your Microsoft account could not be identified.");
+
+    try {
+      setSaving(true);
+      await apiRequest(instance, account, `/knowledge/${id}`, {
+        method: "PATCH",
+        body: JSON.stringify({
+          title: title.trim(),
+          category,
+          summary: summary.trim(),
+          body: body.trim(),
+          published: true,
+          tags,
+        }),
+      });
+
+      toast.success("Knowledge base article updated successfully.");
+      onCreated();
+      onClose();
+    } catch (error) {
+      toast.error(
+        error instanceof Error ? error.message : "Could not create knowledge base article.",
+      );
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const loadArticle = async () => {
+    if (!account) return toast.error("Your Microsoft account could not be identified.");
+
+    const { title, category, summary, body, tags, _id } = await apiRequest(
+      instance,
+      account,
+      `/knowledge/${slug}`,
+      { method: "GET" },
+    );
+
+    setTitle(title);
+    setCategory(category);
+    setSummary(summary);
+    setBody(body);
+    setTags(tags);
+    setId(_id);
+  };
+
+  useEffect(() => {
+    loadArticle();
+  }, [isEdit]);
+
   return (
     <div className="modal-backdrop">
-      <form className="modal" onSubmit={createKnowledgeBase} onClick={(e) => e.stopPropagation()}>
+      <form
+        className="modal"
+        onSubmit={isEdit ? editKnowledgeBase : createKnowledgeBase}
+        onClick={(e) => e.stopPropagation()}
+      >
         <div className="modal-head">
           <div>
-            <h2>Create Knowledge Base Article</h2>
-            <p>Add a new article to the MIS knowledge base.</p>
+            <h2>{isEdit ? "Edit a" : "Create"} Knowledge Base Article</h2>
+            <p>
+              {isEdit ? "Edit an" : "Add a new"} article {isEdit ? "in" : "to"} the MIS knowledge
+              base.
+            </p>
           </div>
           <button type="button" className="icon-btn" onClick={onClose}>
             <X size={18} />
@@ -205,7 +273,7 @@ export default function CreateKBModal({ open, onClose, onCreated }: CreateKBModa
           ))}
         </div>
 
-        <div className="modal-actions">
+        <div className="modal-actions !flex !justify-between">
           <button type="button" className="secondary-btn" onClick={onClose}>
             Cancel
           </button>
@@ -217,7 +285,7 @@ export default function CreateKBModal({ open, onClose, onCreated }: CreateKBModa
               "Saving..."
             ) : (
               <>
-                <Plus size={16} /> Save
+                <Plus size={16} /> {isEdit ? "Save changes" : "Save"}
               </>
             )}
           </button>

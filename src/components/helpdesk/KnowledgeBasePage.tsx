@@ -3,12 +3,13 @@
 import { apiRequest } from "@/api";
 import { AccountInfo } from "@azure/msal-browser";
 import { useMsal } from "@azure/msal-react";
-import { BookOpen, Search } from "lucide-react";
+import { BookOpen, Pen, Search } from "lucide-react";
 import { useEffect, useState } from "react";
 import NewButton from "../NewTicketButton";
 import CreateKBModal from "@/components/CreateKBModal";
 import { isSupport } from "@/lib/isSupport";
 import { toast } from "sonner";
+import SearchInput from "../SearchInput";
 
 export default function KnowledgeBasePage() {
   const [articleQuery, setArticleQuery] = useState("");
@@ -16,6 +17,8 @@ export default function KnowledgeBasePage() {
   const [openedArticle, setOpenedArticle] = useState<Article | null>(null);
   const [loading, setLoading] = useState(false);
   const [showNew, setShowNew] = useState(false);
+  const [isEdit, setIsEdit] = useState(false);
+  const [slug, setSlug] = useState("");
 
   const { instance: msalInstance, accounts } = useMsal();
   const instance = msalInstance as import("@azure/msal-browser").PublicClientApplication;
@@ -50,6 +53,14 @@ export default function KnowledgeBasePage() {
       )
     : articles;
 
+  const handleEditKB = async (a: Article) => {
+    setShowNew(true);
+    setIsEdit(true);
+    setSlug(a.slug);
+
+    return null;
+  };
+
   useEffect(() => {
     void loadArticles();
   }, [account, instance]);
@@ -69,20 +80,27 @@ export default function KnowledgeBasePage() {
           </div>
         </div>
 
-        <div className="kb-search">
-          <Search size={20} />
-          <input
-            placeholder="Search articles, topics and how-tos..."
-            value={articleQuery}
-            onChange={(e) => setArticleQuery(e.target.value)}
-          />
-        </div>
+        <SearchInput
+          query={articleQuery}
+          setQuery={setArticleQuery}
+          placeholder="Search articles, topics and how-tos..."
+        />
+
         <div className="kb-grid">
           {filtered.map((a) => (
             <article className="kb-card" key={a._id || a.slug}>
-              <div className="kb-icon">
-                <BookOpen size={20} />
+              <div className="flex w-full justify-between">
+                <div className="kb-icon">
+                  <BookOpen size={20} />
+                </div>
+                <div
+                  className="kb-icon cursor-pointer hover:scale-95 transition-all duration-200 active:scale-75 active:animate-pulse"
+                  onClick={() => handleEditKB(a)}
+                >
+                  <Pen size={20} />
+                </div>
               </div>
+
               <span className="kb-category">{a.category}</span>
               <h3>{a.title}</h3>
               <p>{a.summary}</p>
@@ -102,7 +120,16 @@ export default function KnowledgeBasePage() {
       </div>
 
       {showNew && (
-        <CreateKBModal open={showNew} onClose={() => setShowNew(false)} onCreated={loadArticles} />
+        <CreateKBModal
+          open={showNew}
+          onClose={() => {
+            setShowNew(false);
+            setIsEdit(false);
+          }}
+          onCreated={loadArticles}
+          isEdit={isEdit}
+          slug={slug}
+        />
       )}
     </>
   );
