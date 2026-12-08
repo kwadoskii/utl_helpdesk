@@ -1088,10 +1088,10 @@ textarea {
   .search-global {
     width: 35px;
     padding: 0 9px;
-    border-color: transparent;
-    background: transparent;
+    /* border-color: transparent;
+    background: transparent; */
   }
-  .search-global input,
+  /* .search-global input, */
   .search-global kbd {
     display: none;
   }

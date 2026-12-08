@@ -11,6 +11,7 @@ import { apiRequest } from "@/api";
 import NewTicketModal from "../NewTicketModal";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
+import SearchInput from "../SearchInput";
 
 export default function AllTicketsPage() {
   const [showNew, setShowNew] = useState(false);
@@ -78,16 +79,7 @@ export default function AllTicketsPage() {
           {/* <NewButton setShowNew={() => setShowNew(true)} /> */}
         </div>
 
-        <div className="search-global my-3 mt-0">
-          <Search size={16} />
-          <input
-            placeholder="Search tickets..."
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            ref={searchRef}
-          />
-          <kbd>⌘ K</kbd>
-        </div>
+        <SearchInput query={query} setQuery={setQuery} />
 
         <section className="panel">
           <div className="panel-head">
