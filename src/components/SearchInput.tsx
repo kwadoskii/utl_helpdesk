@@ -43,7 +43,7 @@ export default function SearchInput({
         onChange={(e) => setQuery(e.target.value)}
       />
 
-      <kbd>{navigator.platform?.toLowerCase().includes("mac") ? "⌘" : "Ctrl"} K</kbd>
+      <kbd>{navigator.platform?.toLowerCase().includes("mac") ? "⌘" : "Ctrl"} + K</kbd>
     </div>
   );
 }
