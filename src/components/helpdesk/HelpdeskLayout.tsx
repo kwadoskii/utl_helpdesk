@@ -251,18 +251,95 @@ export default function HelpdeskLayout({ children }: { title?: string; children:
     }
   }, [account, instance]);
 
+  // useEffect(() => {
+  //   if (!account) return;
+
+  //   void getNotifications();
+
+  //   const interval = window.setInterval(() => {
+  //     void getNotifications();
+  //   }, 5_000);
+
+  //   return () => window.clearInterval(interval);
+  // }, [account, getNotifications]);
+
   useEffect(() => {
     if (!account) return;
 
-    void getNotifications();
+    let closed = false;
+    let controller: AbortController | undefined;
 
-    const interval = window.setInterval(() => {
-      void getNotifications();
-    }, 5_000);
+    async function subscribe() {
+      try {
+        // Initial load of notification history and unread count.
+        await getNotifications();
+        if (closed) return;
 
-    return () => window.clearInterval(interval);
-  }, [account, getNotifications]);
-  const searchRef = useRef<HTMLInputElement>(null);
+        const tokenResult = await instance.acquireTokenSilent({
+          account: account ?? undefined,
+          scopes: [process.env.NEXT_PUBLIC_ENTRA_API_SCOPE || "User.Read"],
+        });
+
+        if (closed) return;
+
+        controller = new AbortController();
+
+        const apiUrl = (process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000/api").replace(
+          /\/$/,
+          "",
+        );
+
+        const response = await fetch(`${apiUrl}/notifications/stream`, {
+          headers: {
+            Authorization: `Bearer ${tokenResult.accessToken}`,
+            Accept: "text/event-stream",
+          },
+          cache: "no-store",
+          signal: controller.signal,
+        });
+
+        if (!response.ok || !response.body) {
+          throw new Error(`Notification subscription failed (${response.status}).`);
+        }
+
+        const reader = response.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = "";
+
+        while (!closed) {
+          const { value, done } = await reader.read();
+          if (done) break;
+
+          buffer += decoder.decode(value, { stream: true });
+
+          // SSE messages are separated by a blank line.
+          const messages = buffer.split(/\r?\n\r?\n/);
+          buffer = messages.pop() || "";
+
+          for (const message of messages) {
+            const isNotification = message
+              .split(/\r?\n/)
+              .some((line) => line === "event: notification");
+
+            if (isNotification) {
+              void getNotifications();
+            }
+          }
+        }
+      } catch (error) {
+        if (!closed && !(error instanceof DOMException && error.name === "AbortError")) {
+          console.error("Notification subscription error:", error);
+        }
+      }
+    }
+
+    void subscribe();
+
+    return () => {
+      closed = true;
+      controller?.abort();
+    };
+  }, [account, instance, getNotifications]);
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent | TouchEvent) => {
