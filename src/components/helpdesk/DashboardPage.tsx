@@ -149,7 +149,9 @@ export default function DashboardPage() {
 
   async function changeStatus(status: string) {
     if (!account || !selectedTicket) return;
+
     setBusy(true);
+
     try {
       const t = await apiRequest<TicketItem>(
         instance,
@@ -157,6 +159,7 @@ export default function DashboardPage() {
         `/tickets/${selectedTicket._id}/status`,
         { method: "PATCH", body: JSON.stringify({ status }) },
       );
+
       setSelectedTicket(t);
       setTickets((old) => old.map((x) => (x._id === t._id ? { ...x, ...t } : x)));
     } catch (e) {
@@ -346,13 +349,14 @@ export default function DashboardPage() {
                   <div>
                     <h2 id="close-ticket-title">Close Ticket?</h2>
                     <p className="!text-sm text-black">
-                      Are you sure you want to close this ticket? You will no longer be able to
-                      reply once it is closed.
+                      Are you sure you want to close this ticket?
+                      <br />
+                      You will no longer be able to reply once it is closed.
                     </p>
                   </div>
                 </div>
 
-                <div className="modal-actions">
+                <div className="modal-actions flex !justify-between">
                   <button
                     type="button"
                     className="secondary-btn"
@@ -572,7 +576,7 @@ function TicketConversation({
                         onChange={(e) => onStatus(e.target.value)}
                         disabled={busy}
                       >
-                        {["Open", "In progress", "Pending", "Closed"].map((s: string) => (
+                        {["Open", "In progress", "Pending"].map((s: string) => (
                           <option key={s}>{s}</option>
                         ))}
                       </select>
