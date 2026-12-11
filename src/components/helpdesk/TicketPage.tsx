@@ -325,7 +325,7 @@ export default function TicketPage({ id }: { id: string }) {
               </div>
             </div>
 
-            <div className="modal-actions">
+            <div className="modal-actions flex !justify-between">
               <button
                 type="button"
                 className="secondary-btn"

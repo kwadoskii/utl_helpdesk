@@ -462,10 +462,10 @@ function TicketConversation({
               <span>Requester</span>
               <strong>{ticket.requesterName || ticket.requesterEmail}</strong>
             </div>
-            <div>
+            {/* <div>
               <span>Assigned to</span>
               <strong>{ticket.assigneeName || "Unassigned"}</strong>
-            </div>
+            </div> */}
             <div>
               <span>Category</span>
               <strong>{ticket.category || "General"}</strong>
@@ -481,25 +481,30 @@ function TicketConversation({
                 className={`message ${m.authorId === account?.localAccountId || m.authorEmail === account?.username ? "staff sent" : ""}`}
                 key={m._id || i}
               >
-                <div className="message-avatar">
-                  {(m.authorName || "U")
-                    .split(" ")
-                    .map((x: string) => x[0])
-                    .slice(0, 2)
-                    .join("")}
-                </div>
+                {m.authorId !== account?.localAccountId && (
+                  <div className="message-avatar">
+                    {(m.authorName || "U")
+                      .split(" ")
+                      .map((x: string) => x[0])
+                      .slice(0, 2)
+                      .join("")}
+                  </div>
+                )}
                 <div className="message-body items-end">
                   <div
                     className={`message-by ${m.authorId === account?.localAccountId ? "sent self-end" : "self-start"}`}
                   >
-                    <strong>{m.authorName}</strong>
-                    <span>{m.createdAt ? new Date(m.createdAt).toLocaleString() : ""}</span>
+                    {m.authorId !== account?.localAccountId && <strong>{m.authorName}</strong>}
+                    <span>{m.createdAt ? relativeDate(m.createdAt) : ""}</span>
                   </div>
-                  <p
-                    className={`${m.authorId === account?.localAccountId ? "self-end" : "self-start"}`}
-                  >
-                    {m.body}
-                  </p>
+                  {m.body.length > 0 && (
+                    <p
+                      className={`text-sm sm:text-[15px] px-3 py-2 leading-relaxed break-words whitespace-pre-wrap
+    shadow-sm ${m.authorId === account?.localAccountId ? "self-end bg-[#5b50d6] !text-white rounded-2xl rounded-br-sm" : "self-start bg-gray-100 dark:bg-gray-800 !text-[--text] rounded-2xl rounded-tl-sm"} !mb-1`}
+                    >
+                      {m.body}
+                    </p>
+                  )}
                   {m.attachments?.map((a, i) => (
                     <AttachmentPreview
                       key={i}
