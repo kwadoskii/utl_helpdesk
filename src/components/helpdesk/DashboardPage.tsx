@@ -516,6 +516,7 @@ function TicketConversation({
                       attachment={a}
                       instance={instance}
                       ticketId={ticket._id}
+                      sender={m.authorId === account?.localAccountId}
                     />
                   ))}
                 </div>

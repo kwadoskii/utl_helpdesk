@@ -244,6 +244,7 @@ export default function TicketPage({ id }: { id: string }) {
                                 attachment={attachment}
                                 instance={instance}
                                 account={account}
+                                sender={m.authorId === account?.localAccountId}
                               />
                             ))}
                           </div>
