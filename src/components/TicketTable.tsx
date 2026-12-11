@@ -59,7 +59,7 @@ export default function TicketTable({
         </button>
       ))}
       {loading && !tickets.length && <div className="empty">Loading tickets…</div>}
-      {!loading && !tickets.length && <div className="empty">No tickets found.</div>}
+      {!loading && !tickets.length && <div className="empty">No new or open tickets.</div>}
     </div>
   );
 }
