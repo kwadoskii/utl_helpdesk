@@ -490,40 +490,24 @@ function TicketConversation({
                 </div>
                 <div className="message-body items-end">
                   <div
-                    className={`message-by ${m.authorId === account?.localAccountId ? "sent" : ""}`}
+                    className={`message-by ${m.authorId === account?.localAccountId ? "sent self-end" : "self-start"}`}
                   >
                     <strong>{m.authorName}</strong>
                     <span>{m.createdAt ? new Date(m.createdAt).toLocaleString() : ""}</span>
                   </div>
-                  <p className="">{m.body}</p>
+                  <p
+                    className={`${m.authorId === account?.localAccountId ? "self-end" : "self-start"}`}
+                  >
+                    {m.body}
+                  </p>
                   {m.attachments?.map((a, i) => (
-                    <>
-                      {/* <a
-                        href={
-                          (process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000") +
-                          "/uploads/" +
-                          a.storageName
-                        }
-                        target="_blank"
-                        rel="noreferrer"
-                        className="contents"
-                        key={i}
-                      >
-                        <div
-                          className={`attachment-chip ${m.authorId === account?.localAccountId ? "self-end" : "self-start"} `}
-                        >
-                          <Paperclip size={13} />
-                          {a.originalName}
-                        </div>
-                      </a> */}
-                      <AttachmentPreview
-                        key={i}
-                        account={account}
-                        attachment={a}
-                        instance={instance}
-                        ticketId={ticket._id}
-                      />
-                    </>
+                    <AttachmentPreview
+                      key={i}
+                      account={account}
+                      attachment={a}
+                      instance={instance}
+                      ticketId={ticket._id}
+                    />
                   ))}
                 </div>
               </div>

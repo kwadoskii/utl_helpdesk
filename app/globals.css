@@ -790,7 +790,7 @@ textarea {
   color: var(--muted);
   margin: 3px 0 0;
   overflow-wrap: anywhere;
-  align-self: flex-end;
+  /* align-self: flex-end; */
 }
 .reply-box {
   margin: 0 15px 15px;
