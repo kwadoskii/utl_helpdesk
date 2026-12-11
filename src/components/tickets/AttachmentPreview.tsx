@@ -10,11 +10,18 @@ type Props = {
   attachment: MessageAttachment;
   instance: PublicClientApplication;
   account: AccountInfo;
+  sender: boolean;
 };
 
 const API_URL = (process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000/api").replace(/\/$/, "");
 
-export default function AttachmentPreview({ ticketId, attachment, instance, account }: Props) {
+export default function AttachmentPreview({
+  ticketId,
+  attachment,
+  instance,
+  account,
+  sender,
+}: Props) {
   const [fileUrl, setFileUrl] = useState("");
   const [error, setError] = useState("");
 
@@ -91,7 +98,7 @@ export default function AttachmentPreview({ ticketId, attachment, instance, acco
 
   if (isImage) {
     return (
-      <div className="space-y-2">
+      <div className={`space-y-2 ${sender ? "self-end" : "self-end"}`}>
         <a href={fileUrl} target="_blank" rel="noopener noreferrer">
           <img
             src={fileUrl}
