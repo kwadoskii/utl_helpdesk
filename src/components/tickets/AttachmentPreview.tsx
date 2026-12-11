@@ -98,7 +98,7 @@ export default function AttachmentPreview({
 
   if (isImage) {
     return (
-      <div className={`space-y-2 ${sender ? "self-end" : "self-end"}`}>
+      <div className={`space-y-2 ${sender ? "self-end" : "self-start"}`}>
         <a href={fileUrl} target="_blank" rel="noopener noreferrer">
           <img
             src={fileUrl}
@@ -113,7 +113,9 @@ export default function AttachmentPreview({
 
   if (isPdf) {
     return (
-      <div className="rounded-lg border dark:border-[--border] overflow-hidden w-[90%]">
+      <div
+        className={`rounded-lg border dark:border-[--border] overflow-hidden w-[90%] ${sender ? "self-end" : "self-start"}`}
+      >
         <div className="flex items-center justify-between gap-3 p-3 bg-gray-50 dark:bg-[#151a2b]">
           <div className="flex items-center gap-2 min-w-0">
             <FileText size={20} className="text-red-500 shrink-0" />
